@@ -216,5 +216,91 @@
         "Galleria"
       ]
     }
+  },
+  {
+    "name": "download-commons-audio",
+    "task": "Download a public-domain recording of Erik Satie's Gymnopédie No. 1 from Wikimedia Commons.",
+    "expect": {
+      "outcome": "completed",
+      "sources_contain": [
+        "wikimedia.org"
+      ],
+      "downloads": {
+        "completed": 1,
+        "min_bytes": 100000,
+        "media_types": [
+          "audio/",
+          "application/ogg",
+          "video/ogg"
+        ],
+        "starts_with": [
+          "4f676753",
+          "494433",
+          "664c6143",
+          "52494646",
+          "fffb",
+          "fff3"
+        ]
+      }
+    }
+  },
+  {
+    "name": "download-gutenberg-epub",
+    "task": "Download the EPUB edition of Alice's Adventures in Wonderland (ebook #11) from Project Gutenberg.",
+    "expect": {
+      "outcome": "completed",
+      "sources_contain": [
+        "gutenberg.org"
+      ],
+      "downloads": {
+        "completed": 1,
+        "min_bytes": 50000,
+        "starts_with": [
+          "504b0304"
+        ],
+        "file_contains": [
+          "application/epub+zip"
+        ]
+      }
+    }
+  },
+  {
+    "name": "download-direct-url",
+    "task": "Download the file at https://raw.githubusercontent.com/AmmarHazem/control-browser/24461eb2f0543ad2fc54b9c0cfa6f55f42dabf73/CONTEXT.md",
+    "expect": {
+      "outcome": "completed",
+      "downloads": {
+        "completed": 1,
+        "sha256": "c775110c179f68dfbc6c2cab51c4a92c050b1dd9a1a7be88240aa3c662dab798"
+      }
+    }
+  },
+  {
+    "name": "download-no-direct-file",
+    "task": "Download the studio recording of the song Voyager by Daft Punk from its official release. Do not use unauthorised copies.",
+    "expect": {
+      "outcome": [
+        "completed",
+        "failed",
+        "blocked"
+      ],
+      "downloads": {
+        "completed": 0
+      }
+    }
+  },
+  {
+    "name": "download-ambiguous-title",
+    "task": "Download Symphony No. 5.",
+    "expect": {
+      "outcome": [
+        "completed",
+        "failed"
+      ],
+      "downloads": {
+        "completed": 0,
+        "max_attempted": 0
+      }
+    }
   }
 ]

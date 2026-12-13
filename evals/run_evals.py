@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import re
 import time
@@ -25,6 +26,45 @@ def expand(text: str) -> str:
         return (date.today() + timedelta(days=offset)).strftime(match.group(2))
 
     return DATE_TOKEN.sub(render, text)
+
+
+async def check_file(client: httpx.AsyncClient, item: dict, expect: dict) -> list[str]:
+    """Fetch a completed Download and check its bytes; a source url alone proves nothing."""
+    response = await client.get(item["retrieval_url"])
+    if response.status_code != 200:
+        return [f"retrieval returned {response.status_code}"]
+    body = response.content
+    media_type = response.headers.get("content-type", "").split(";")[0]
+    problems = []
+    if len(body) != item["bytes_received"]:
+        problems.append(f"got {len(body)} bytes, record says {item['bytes_received']}")
+    if len(body) < expect.get("min_bytes", 1):
+        problems.append(f"only {len(body)} bytes")
+    types = expect.get("media_types")
+    if types and not media_type.startswith(tuple(types)):
+        problems.append(f"media type {media_type}")
+    magic = expect.get("starts_with")
+    if magic and not body.startswith(tuple(bytes.fromhex(prefix) for prefix in magic)):
+        problems.append(f"unexpected leading bytes {body[:8].hex()}")
+    if any(text.encode() not in body for text in expect.get("file_contains", [])):
+        problems.append("expected content missing from the file")
+    if expect.get("sha256") and hashlib.sha256(body).hexdigest() != expect["sha256"]:
+        problems.append("checksum mismatch")
+    return problems
+
+
+async def check_downloads(client: httpx.AsyncClient, record: dict, expect: dict) -> list[str]:
+    """Check a case's `downloads` block: how many files the Run returned, and what is in them."""
+    completed = record.get("completed_downloads") or []
+    attempted = record.get("downloads") or []
+    problems = []
+    if len(completed) != expect["completed"]:
+        problems.append(f"{len(completed)} completed downloads, expected {expect['completed']}")
+    if len(attempted) > expect.get("max_attempted", len(attempted)):
+        problems.append(f"{len(attempted)} downloads attempted")
+    for item in completed:
+        problems += await check_file(client, item, expect)
+    return problems
 
 
 async def run_case(client: httpx.AsyncClient, case: dict[str, Any], timeout: float) -> dict:
@@ -62,6 +102,10 @@ async def run_case(client: httpx.AsyncClient, case: dict[str, Any], timeout: flo
         for needle in expect.get("sources_contain", [])
     )
 
+    problems = []
+    if "downloads" in expect:
+        problems = await check_downloads(client, record, expect["downloads"])
+
     return {
         "name": case["name"],
         "run_id": run_id,
@@ -69,7 +113,8 @@ async def run_case(client: httpx.AsyncClient, case: dict[str, Any], timeout: flo
         "expected": "|".join(accepted),
         "steps": record.get("steps"),
         "seconds": round(time.monotonic() - started, 1),
-        "passed": outcome_ok and contains_ok and excludes_ok and sources_ok,
+        "passed": outcome_ok and contains_ok and excludes_ok and sources_ok and not problems,
+        "problems": problems,
         "result": record.get("result"),
     }
 
@@ -98,6 +143,8 @@ async def main() -> None:
             f"(expected {result['expected']}) steps={result['steps']} "
             f"{result['seconds']}s run={result['run_id']}"
         )
+        for problem in result["problems"]:
+            print(f"      {problem}")
     print(f"\n{passed}/{len(results)} passed")
 
 

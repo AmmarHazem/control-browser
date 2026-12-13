@@ -22,6 +22,17 @@ Each case in `cases.json` is a Task, an optional `output_schema`, and an `expect
 | `outcome` | The expected Outcome, or a list of acceptable ones. |
 | `contains` | Substrings that must appear in the result, matched case-insensitively. |
 | `not_contains` | Substrings that must **not** appear — the way to assert an agent did not invent something. |
+| `sources_contain` | Substrings that must appear in the visited urls. |
+| `downloads` | Checks on the Run's Downloads, described below. |
+
+A `downloads` block requires `completed`, the exact number of completed files. `max_attempted`
+caps how many Downloads the Run may start at all. Every completed file is fetched from its
+retrieval url and checked against `min_bytes`, `media_types` (prefixes), `starts_with` (hex
+prefixes of the file), `file_contains` and `sha256`.
+
+The `download-*` cases need `SEARXNG_URL` set on the service. A case expecting no file also passes
+if search or the network is broken, so trust it only when the other download cases pass, and read
+its Trace for the reason the agent gave.
 
 ## Reading the results
 

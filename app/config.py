@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -15,7 +17,8 @@ class Settings(BaseSettings):
     port: int = 8100
     log_level: str = "INFO"
 
-    api_keys: list[str] = Field(default_factory=list)
+    # NoDecode: these are comma-separated, so keep pydantic-settings from parsing them as JSON.
+    api_keys: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     llm_model: str = "gpt-4o-mini"
     llm_base_url: str | None = None
@@ -56,7 +59,7 @@ class Settings(BaseSettings):
     confirmation_timeout_cap_seconds: float = 3600.0
     stuck_failure_threshold: int = 2
 
-    blocked_domains: list[str] = Field(default_factory=list)
+    blocked_domains: Annotated[list[str], NoDecode] = Field(default_factory=list)
     allow_private_addresses: bool = False
 
     data_dir: Path = Path("data")
@@ -68,10 +71,19 @@ class Settings(BaseSettings):
     download_finalization_seconds: float = 3600.0
     download_max_concurrent: int = 3
 
+    @field_validator("llm_base_url", "searxng_url", "browser_user_agent", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        # `LLM_BASE_URL=` in a .env file is an empty string, not "unset"; an empty base URL
+        # makes the OpenAI client fail with "Connection error".
+        return None if isinstance(value, str) and not value.strip() else value
+
     @field_validator("api_keys", "blocked_domains", mode="before")
     @classmethod
     def _split_csv(cls, value: object) -> object:
         if isinstance(value, str):
+            if value.lstrip().startswith("["):
+                return json.loads(value)
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
 

@@ -32,6 +32,11 @@ from app.storage.screenshots import ScreenshotStore
 
 logger = logging.getLogger(__name__)
 
+# Actions whose identical repetition means the agent is going in circles.
+REPEAT_GUARDED = {"navigate", "find", "search", "download_url", "download_ref"}
+REPEAT_WARNING = 3
+REPEAT_LIMIT = 5
+
 NUDGE = (
     "You did not call a tool. Call done() with the answer, or give_up() with the reason, "
     "or keep working with a browser tool."
@@ -66,6 +71,7 @@ class RunLoop:
         self._source_offset = len(session.visited_urls)
         self._restore: dict[str, Any] | None = None
         self._download_ids: list[str] = []
+        self._repeats: dict[str, int] = {}
         self._selected_download_ids: list[str] = []
         self._last_download_progress: dict[str, int] = {}
 
@@ -238,7 +244,21 @@ class RunLoop:
                 self._download_ids.append(download["id"])
                 self.run.download_ids.append(download["id"])
         await self._record_result(name, result)
-        await self._reply(call, result.as_dict())
+        reply = result.as_dict()
+        if name in REPEAT_GUARDED:
+            key = f"{name} {json.dumps(args, sort_keys=True)}"
+            self._repeats[key] = count = self._repeats.get(key, 0) + 1
+            if count >= REPEAT_LIMIT:
+                await self._finish(
+                    Outcome.FAILED, error=f"stuck: repeated {name} {count} times without progress"
+                )
+                return True
+            if count >= REPEAT_WARNING:
+                reply["warning"] = (
+                    f"You have called {name} with these exact arguments {count} times and got the "
+                    "same result. Do not repeat it: try a different approach, or give_up."
+                )
+        await self._reply(call, reply)
 
         if result.screenshot and self._vision_on:
             await self._attach_image(result.screenshot)

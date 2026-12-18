@@ -23,6 +23,18 @@ class _Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if self.path == "/download-needs-browser":
+            if "Mozilla" not in self.headers.get("User-Agent", ""):
+                self.send_response(403)
+                self.end_headers()
+                return
+            body = b"browser only"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path == "/download-redirect":
             self.send_response(302)
             self.send_header("Location", "/index.html")

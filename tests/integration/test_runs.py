@@ -54,6 +54,15 @@ async def test_mentioning_download_in_a_research_task_does_not_require_a_file(se
     assert record["downloads"] == []
 
 
+async def test_a_run_that_repeats_itself_is_stopped(service, llm, site):
+    for _ in range(6):
+        llm.tool("navigate", {"url": site.url("/index.html")})
+    record = await _run(service, {"task": "read the page"})
+    assert record["outcome"] == "failed"
+    assert "stuck" in record["error"]
+    assert record["steps"] == 5
+
+
 async def test_a_run_drives_the_browser_and_completes(service, llm, site):
     llm.tool("navigate", {"url": site.url("/index.html")}).done("the fixture site is up")
 

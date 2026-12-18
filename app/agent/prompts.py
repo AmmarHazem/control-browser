@@ -35,6 +35,10 @@ How to work
 - For a download Task requiring discovery, use search() to find candidates. If search() is
   unavailable, give_up and explain that SearXNG must be configured. Do not browse a search
   engine as a substitute for a download discovery Task.
+- download_url needs the address of the file itself. A page about a file (for example a wiki
+  File: page) is not the file: open it, then use download_ref on its link to the original file.
+- Never invent file names or urls. Use only links you saw on a page or in search results. If a
+  page says a file does not exist, do not retry that url; open a category or search instead.
 - Choose a source that fits the title and other clues in the Task. If no match is convincing,
   return candidates instead of downloading a guess. Try another candidate after a failed
   Download. Do not bypass login, payment, captcha, or DRM barriers.

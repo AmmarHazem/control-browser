@@ -334,12 +334,16 @@ class DownloadStore:
                                     }
                                 url = next_url
                                 continue
-                            response.raise_for_status()
                             content_type = (
                                 response.headers.get("content-type", "").split(";")[0].lower()
                             )
                             if content_type in ("text/html", "application/xhtml+xml"):
-                                raise ValueError("source returned a web page, not a direct file")
+                                raise ValueError(
+                                    f"source returned a web page (HTTP {response.status}), not a "
+                                    "direct file; open that page and use download_ref on its link "
+                                    "to the file"
+                                )
+                            response.raise_for_status()
                             length = response.headers.get("content-length")
                             record["total_bytes"] = (
                                 int(length) if length and length.isdigit() else None

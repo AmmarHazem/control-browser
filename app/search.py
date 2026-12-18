@@ -24,7 +24,9 @@ class SearxngSearch:
                 response.raise_for_status()
                 payload = response.json()
         except httpx.HTTPError as exc:
-            return ActionResult(ok=False, error=f"search failed: {exc}")
+            return ActionResult(
+                ok=False, error=f"search failed: {type(exc).__name__}: {exc or 'no response'}"
+            )
 
         results = []
         for item in (payload.get("results") or [])[:max_results]:
@@ -35,6 +37,14 @@ class SearxngSearch:
                     "snippet": (item.get("content") or "")[:400],
                 }
             )
+        if not results:
+            down = ", ".join(
+                f"{name} ({why})" for name, why in payload.get("unresponsive_engines") or []
+            )
+            if down:
+                return ActionResult(
+                    ok=False, error=f"search returned nothing; engines unavailable: {down}"
+                )
         rendered = "\n".join(
             f"{i + 1}. {r['title']}\n   {r['url']}\n   {r['snippet']}"
             for i, r in enumerate(results)

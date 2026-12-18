@@ -79,3 +79,12 @@ async def test_download_ref_uses_structural_risk_gate(session, site, tmp_path):
         await session.download_ref(ref)
     assert seen[0][1] == "download_ref"
     assert "/form.html" in (await session.page()).url
+
+
+async def test_download_url_identifies_as_the_session_browser(session, site, tmp_path):
+    session.downloads = DownloadStore(
+        tmp_path / "downloads", max_bytes=1024, retention_seconds=86400, max_concurrent=1
+    )
+    started = await session.download_url(site.url("/download-needs-browser"))
+    record = await session.downloads.wait(started.data["download"]["id"])
+    assert record["status"] == "completed", record["error"]

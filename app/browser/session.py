@@ -369,6 +369,11 @@ class Session:
             if source.netloc == target.netloc and source.scheme == target.scheme
             else {}
         )
+        try:
+            # Some hosts (Wikimedia, for one) refuse a client that does not look like a browser.
+            headers["User-Agent"] = await page.evaluate("navigator.userAgent")
+        except PlaywrightError:
+            pass
         if cookies:
             headers["Cookie"] = "; ".join(f"{c['name']}={c['value']}" for c in cookies)
         try:

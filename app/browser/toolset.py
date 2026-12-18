@@ -43,8 +43,9 @@ _REF = {"type": "string", "description": "A ref from the current snapshot, such 
 TOOL_SPECS: list[ToolSpec] = [
     ToolSpec(
         "download_url",
-        "Start saving a direct file URL without changing its bytes. Return a Download ID.",
-        {"url": {"type": "string", "description": "Absolute http(s) file URL."}},
+        "Start saving a direct file URL without changing its bytes. Return a Download ID. The url "
+        "must be the file itself, not a web page that describes or links to it.",
+        {"url": {"type": "string", "description": "Absolute http(s) URL of the file itself."}},
         ["url"],
         handler=lambda s, a: s.download_url(str(a["url"])),
     ),

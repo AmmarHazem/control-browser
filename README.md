@@ -26,12 +26,15 @@ cp .env.example .env          # set LLM_API_KEY (and LLM_BASE_URL for a non-Open
 Open <http://localhost:8100> for a debug page: type a Task, watch the Trace and screenshots arrive.
 The OpenAPI document is at `/docs`.
 
-With Docker:
+With Docker, one command starts the service and a local SearXNG for the search tool:
 
 ```bash
-docker compose up --build              # service only
-docker compose --profile search up     # service plus a local SearXNG
+docker compose up --build
 ```
+
+Put `LLM_API_KEY` in `.env` first, then open <http://localhost:8100>. The browser runs headless in the
+container; to watch it, run the service natively with `BROWSER_HEADLESS=false` instead. Set
+`APP_PORT` to use a different host port.
 
 ## Driving it as a Toolset
 

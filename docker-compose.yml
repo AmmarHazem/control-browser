@@ -1,26 +1,38 @@
+# One command to run everything locally:
+#   docker compose up --build
+# then open http://localhost:8100. Put LLM_API_KEY (and LLM_BASE_URL if needed) in .env first.
+# The browser runs headless inside the container; tick "Store screenshots" on the page to watch.
 services:
   control-browser:
     build: .
     ports:
-      - "8100:8100"
+      - "${APP_PORT:-8100}:8100"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       DATA_DIR: /app/data
-      SEARXNG_URL: ${SEARXNG_URL:-}
+      # The container has no display, whatever .env says for local runs.
+      BROWSER_HEADLESS: "true"
+      # Compose-network address of the searxng service below; override to use your own.
+      SEARXNG_URL: ${SEARXNG_URL:-http://searxng:8080}
     volumes:
       - browser-data:/app/data
+    depends_on:
+      - searxng
     # Chromium needs more than the default 64MB of shared memory.
     shm_size: 1gb
 
-  # Optional. Point SEARXNG_URL at it to give runs the search tool.
+  # Gives runs the search tool.
   searxng:
     image: searxng/searxng:latest
-    profiles: [search]
     ports:
       - "8080:8080"
     environment:
       SEARXNG_BASE_URL: http://localhost:8080/
+    volumes:
+      # Enables the JSON API the service needs (disabled in SearXNG's defaults).
+      - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
 
 volumes:
   browser-data:
